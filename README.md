@@ -35,12 +35,12 @@ information, or confidential material. An internet connection is required.
 
 1. Put the contents of this folder in a GitHub repository. Keep `app.py`,
    `requirements.txt`, and `render.yaml` at the repository root.
-2. Create a persistent PostgreSQL database in Render and copy its internal
-   connection string. Choose a database plan that fits your budget; local
-   SQLite is used only for development.
-3. In Render, choose **New +** → **Blueprint** and connect that repository.
-   Provide the database connection string for `DATABASE_URL`; Render generates
-   a secure `SECRET_KEY` and builds the web service from `render.yaml`.
+2. In Render, choose **New +** → **Blueprint** and connect that repository.
+   The Blueprint creates the web service and a free PostgreSQL database, wires
+   `DATABASE_URL`, and generates a secure `SECRET_KEY`.
+3. The free PostgreSQL database expires after 30 days and is for testing only.
+   Do not rely on it for durable account data. Before it expires, migrate to an
+   active paid database plan or another PostgreSQL provider.
 4. Open the deployed site, create an account, and sign in.
 
 The app does not require an AI API key. Notes and prompts are still sent to

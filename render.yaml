@@ -1,8 +1,15 @@
+databases:
+  - name: thinkspaceai-db
+    plan: free
+    region: oregon
+    diskSizeGB: 1
+
 services:
   - type: web
     name: thinkspaceai
     runtime: python
     plan: free
+    region: oregon
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
     healthCheckPath: /
@@ -11,4 +18,6 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: thinkspaceai-db
+          property: connectionString
