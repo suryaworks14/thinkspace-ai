@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token_value }}">
+  <title>ThinkSpaceAI — Study smarter</title>
+  <style>
+    :root { --bg:#081329; --sidebar:#172744; --surface:#162442; --surface-2:#1d2e4c; --text:#edf5ff; --muted:#9db1cd; --line:#29405f; --blue:#2b9cff; --blue-2:#8c82ff; --good:#50dda5; --shadow:0 14px 36px rgba(2,10,28,.22); color-scheme:dark; }
+    :root.light { --bg:#f3f7fc; --sidebar:#eef4fb; --surface:#fff; --surface-2:#edf3fa; --text:#17243a; --muted:#657792; --line:#dfe7f2; --blue:#157ed1; --blue-2:#655bd6; --good:#168b63; --shadow:0 10px 28px rgba(33,64,106,.10); color-scheme:light; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 Inter,Segoe UI,system-ui,sans-serif; }
+    button,input,textarea { font:inherit; }
+    button { cursor:pointer; }
+    .app { min-height:100vh; display:grid; grid-template-columns:232px minmax(0,1fr); }
+    .sidebar { position:fixed; inset:0 auto 0 0; width:232px; padding:24px 14px 18px; background:var(--sidebar); border-right:1px solid var(--line); display:flex; flex-direction:column; z-index:20; }
+    .brand { display:flex; align-items:center; gap:11px; margin:0 8px 20px; font-size:20px; font-weight:800; }
+    .brand-icon { width:31px;height:31px;position:relative;display:inline-block; }
+    .brand-icon:before,.brand-icon:after { content:"";position:absolute;top:3px;width:13px;height:23px;border-radius:2px 2px 5px 5px;background:linear-gradient(150deg,#5fc6ff,#2b74d0);transform:skewY(7deg); }
+    .brand-icon:before { left:1px; } .brand-icon:after { right:1px; transform:skewY(-7deg); }
+    .brand-icon i { position:absolute;left:14px;top:3px;width:3px;height:24px;background:#a5dfff;z-index:2; }
+    .nav { display:grid; gap:3px; }
+    .nav button { border:0;border-radius:7px;padding:9px 10px;background:transparent;color:var(--muted);text-align:left;display:flex;align-items:center;gap:10px;font-weight:650; }
+    .nav button:hover,.nav button.active { color:#fff;background:#244c86; }
+    :root.light .nav button:hover,:root.light .nav button.active { color:#fff;background:#2582cc; }
+    .nav .icon { width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:#ffffff12;font-size:12px; }
+    .sidebar-promo { margin-top:auto;border-radius:8px;padding:12px 10px;background:#ffffff12;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:11px; }
+    .main { grid-column:2; min-width:0; }
+    .topbar { height:68px;padding:0 28px;display:flex;align-items:center;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 94%,white);position:sticky;top:0;z-index:10; }
+    .search { width:min(360px,32vw);height:38px;border:1px solid transparent;border-radius:8px;background:var(--surface);display:flex;align-items:center;gap:9px;padding:0 12px;color:var(--muted); }
+    .top-actions { margin-left:auto;display:flex;align-items:center;gap:10px; }
+    .ai-badge { display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:18px;color:var(--muted);font-size:11px;white-space:nowrap; }
+    .ai-dot { width:8px;height:8px;border-radius:50%;background:#55dcae;box-shadow:0 0 10px #55dcae88; }
+    .ai-badge.loading .ai-dot { background:#ffc45c;box-shadow:0 0 10px #ffc45c88;animation:pulse 1s infinite alternate; }
+    .ai-badge.error .ai-dot { background:#ff7587;box-shadow:none; }
+    @keyframes pulse { to { opacity:.35; } }
+    .theme-switch { height:34px;border:0;border-radius:17px;background:var(--surface);color:var(--muted);padding:0 9px; }
+    .avatar { width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#315aa0;color:#fff;font-weight:800; }
+    .content { padding:28px 28px 50px;max-width:1380px;margin:0 auto; }
+    .hero { min-height:194px;border:1px solid var(--line);border-radius:10px;background:radial-gradient(circle at 79% 20%,#274d8e 0,#192e50 28%,transparent 42%),linear-gradient(120deg,#172d50,#10213f);display:flex;align-items:center;justify-content:space-between;overflow:hidden;box-shadow:var(--shadow); }
+    :root.light .hero { background:linear-gradient(100deg,#eff5fb,#f8fbff); }
+    .hero-copy { padding:30px 38px;z-index:2; }
+    .hero h1 { margin:0 0 7px;font-size:34px;line-height:1.12;letter-spacing:-1px; }
+    .hero h1 span { color:#238edb; }
+    .hero p { margin:0 0 20px;color:var(--muted);font-size:16px; }
+    .primary { border:0;border-radius:7px;padding:11px 16px;background:linear-gradient(100deg,#39a8e5,#247fce);color:white;font-weight:800;box-shadow:0 8px 18px #1773c633; }
+    .hero-art { position:relative;width:360px;height:194px;flex:none;margin-right:20px; }
+    .halo { position:absolute;right:0;bottom:-64px;width:330px;height:190px;border:18px solid #315d9b;border-radius:50%;transform:rotate(7deg);opacity:.7; }
+    .robot { position:absolute;right:70px;bottom:18px;width:118px;height:105px;border-radius:48px 48px 30px 30px;background:linear-gradient(135deg,#dff1ff,#91b9e8);border:5px solid #9bc4ef;z-index:3;box-shadow:0 12px 20px #07182e55; }
+    .robot:before { content:"";position:absolute;left:20px;top:-18px;width:64px;height:22px;border-radius:50%;border-top:7px solid #eaf4ff;transform:rotate(-8deg); }
+    .robot-face { position:absolute;left:20px;top:29px;width:78px;height:43px;border-radius:20px;background:#12335d;border:3px solid #4d83bd; }
+    .robot-face:before,.robot-face:after { content:"";position:absolute;top:12px;width:8px;height:8px;border-radius:50%;background:#4ee0ff;box-shadow:0 0 8px #4ee0ff; }
+    .robot-face:before { left:17px; }.robot-face:after { right:17px; }
+    .robot-arm { position:absolute;right:-28px;top:55px;width:38px;height:14px;border-radius:10px;background:#9fc2e9;transform:rotate(24deg); }
+    .robot-book { position:absolute;right:28px;bottom:-5px;width:74px;height:47px;z-index:4;background:linear-gradient(90deg,#1d72b9 49%,#72afe4 50%,#174f8e);border-radius:5px 5px 10px 10px;transform:skewY(-5deg); }
+    .stats { display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0; }
+    .stat { min-height:92px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 16px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow); }
+    .stat-icon { width:43px;height:43px;border-radius:8px;display:grid;place-items:center;background:#dcefff18;font-size:22px;color:#62baf5; }
+    .stat:nth-child(2) .stat-icon { color:#c28dff;background:#9d67cf20; }
+    .stat:nth-child(3) .stat-icon { color:#55dcae;background:#4ebf8d20; }
+    .stat:nth-child(4) .stat-icon { color:#63b6fa;background:#398ec820; }
+    .stat small { display:block;color:var(--muted); }.stat strong { display:block;font-size:23px;margin-top:2px; }
+    .quick-grid { display:grid;grid-template-columns:1.05fr .95fr 1fr;gap:12px; }
+    .panel { background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;box-shadow:var(--shadow); }
+    .panel-title { margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:7px; }
+    .actions { display:grid;grid-template-columns:repeat(4,1fr);gap:8px; }
+    .action { min-height:82px;border:1px solid transparent;border-radius:7px;background:var(--surface-2);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;font-size:12px;font-weight:750; }
+    .action:hover { border-color:#55a7ee;transform:translateY(-1px); }
+    .action b { font-size:22px; }
+    .activity { display:grid;gap:10px;color:var(--muted);font-size:12px; }
+    .activity-empty { color:var(--muted);padding:10px 0;font-size:12px; }
+    .activity div { display:flex;align-items:center;gap:9px; }.dot { width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:white;font-size:11px; }
+    .activity div:nth-child(1) .dot { background:#ed99c1 }.activity div:nth-child(2) .dot { background:#966fe2 }.activity div:nth-child(3) .dot { background:#63a7dc }.activity time { margin-left:auto;white-space:nowrap; }
+    .progress-row { display:flex;align-items:center;gap:15px; }
+    .ring { width:90px;height:90px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#2fa1f1 0 78%,#24425e 78%);position:relative; }
+    .ring:before { content:"";position:absolute;width:68px;height:68px;border-radius:50%;background:var(--surface); }.ring strong { z-index:1;font-size:20px; }
+    .week { flex:1;height:64px;display:flex;align-items:flex-end;gap:8px; }.week i { flex:1;min-width:7px;height:var(--h);border-radius:3px 3px 0 0;background:#3a87d0; }
+    .workspace { display:none;margin-top:16px;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:12px; }.workspace.open { display:grid; }
+    .field { width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:12px;outline:none; }
+    .field:focus { border-color:#3a9ae2; }.controls { display:flex;align-items:center;gap:10px;margin-top:10px; }.status { color:var(--muted);font-size:12px; }.status.error { color:#ff8794; }.status.success { color:var(--good); }
+    .file { width:100%;margin:8px 0 12px;color:var(--muted); }
+    .results { display:none;margin-top:12px;grid-template-columns:repeat(2,1fr);gap:12px; }.results.open { display:grid; }
+    .result.full { grid-column:1/-1; }.result-content { color:var(--muted);white-space:pre-wrap; }.term { display:block;padding:8px 0;border-bottom:1px solid var(--line); }.term strong { color:var(--text); }
+    details { border:1px solid var(--line);border-radius:7px;margin:7px 0;padding:9px 11px; } summary { cursor:pointer;font-weight:700;color:var(--text); }
+    .mark-learned { margin-top:8px;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font-size:11px; }
+    .mark-learned.done { border-color:#38bd8b;color:var(--good); }
+    .chat-log { min-height:150px;max-height:260px;overflow:auto;color:var(--muted); }.chat-line { margin:8px 0;padding:9px;border-radius:7px;background:var(--surface-2); }.chat-line.user { margin-left:35px;color:var(--text); }.chat-line.ai { margin-right:35px; }
+    .chat-input { display:flex;gap:8px;margin-top:10px; }.chat-input input { flex:1;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);padding:9px 11px; }
+    .privacy-note { margin:12px 0;padding:10px 12px;border:1px solid #e7ae4a55;border-radius:8px;background:#d9921710;color:var(--muted);font-size:12px; }
+    .card-progress { height:6px;border-radius:5px;background:var(--surface-2);overflow:hidden;margin-top:9px; }
+    .card-progress span { display:block;width:0;height:100%;background:#34a6eb;transition:width .35s ease; }
+    .feature-section { display:none;margin-top:16px; }
+    .feature-section.open { display:block; }
+    .analytics-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0; }
+    .analytics-stat { padding:16px;background:var(--surface-2);border-radius:8px; }
+    .analytics-stat span { display:block;color:var(--muted);font-size:12px; }
+    .analytics-stat strong { display:block;font-size:24px;margin-top:4px; }
+    .logout-form { margin:0; }
+    .logout-button { border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:700; }
+    .logout-button:hover { border-color:var(--blue);color:var(--text); }
+    .library-list { display:grid;gap:12px; }
+    .library-entry { padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2); }
+    .library-entry-header { display:flex;align-items:flex-start;justify-content:space-between;gap:12px; }
+    .library-entry h3 { margin:0;font-size:16px; }
+    .library-date,.library-preview { color:var(--muted);font-size:12px; }
+    .library-preview { margin:9px 0 12px;white-space:pre-wrap; }
+    .library-actions { display:flex;flex-wrap:wrap;gap:8px; }
+    .small-button { border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--surface);color:var(--text);font-size:12px;font-weight:650; }
+    .small-button:hover { border-color:var(--blue); }
+    .small-button.danger { color:#ff8794; }
+    .title-field { width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text); }
+    .quiz-question { margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:8px; }
+    .quiz-question h3 { margin:0 0 10px;font-size:14px; }
+    .quiz-option { display:flex;gap:9px;align-items:flex-start;padding:8px;border-radius:6px;color:var(--muted);cursor:pointer; }
+    .quiz-option:hover { background:var(--surface-2); }
+    .quiz-option input { margin-top:3px;accent-color:var(--blue); }
+    .quiz-question.correct { border-color:#38bd8b; }
+    .quiz-question.incorrect { border-color:#ff8794; }
+    .quiz-feedback { margin:9px 0 0;color:var(--muted);font-size:12px; }
+    .quiz-history { display:grid;gap:9px; }
+    .quiz-history-row { display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:7px;background:var(--surface-2); }
+    @media (max-width:1000px) { .app { grid-template-columns:205px minmax(0,1fr); }.sidebar { width:205px; }.stats { grid-template-columns:repeat(2,1fr); }.quick-grid { grid-template-columns:1fr 1fr; }.quick-grid .progress { grid-column:1/-1; }.hero-art { width:300px; }.analytics-grid { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:700px) { .app { display:block; }.sidebar { position:sticky;top:0;width:100%;height:auto;padding:10px 12px; }.brand { margin:0 0 8px;font-size:17px; }.brand-icon { width:27px;height:27px; }.nav { display:flex;overflow:auto; }.nav button { white-space:nowrap;padding:7px 9px; }.nav button span:last-child { display:none; }.sidebar-promo { display:none; }.main { grid-column:auto; }.topbar { height:58px;padding:0 14px; }.search { width:55%; }.content { padding:16px 12px; }.hero { min-height:170px; }.hero-copy { padding:23px 18px; }.hero h1 { font-size:26px; }.hero p { font-size:14px; }.hero-art { display:none; }.stats { grid-template-columns:repeat(2,1fr);gap:8px; }.stat { min-height:78px;padding:10px; }.stat-icon { width:36px;height:36px; }.quick-grid,.workspace.open { grid-template-columns:1fr; }.actions { grid-template-columns:repeat(2,1fr); }.quick-grid .progress { grid-column:auto; }.results.open { grid-template-columns:1fr; }.result.full { grid-column:auto; }.analytics-grid { gap:8px; }.analytics-stat { padding:12px; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-icon"><i></i></span>ThinkSpaceAI</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="active" data-view="dashboard"><span class="icon">⌂</span><span>Dashboard</span></button>
+        <button data-view="library"><span class="icon">▰</span><span>My Library</span></button>
+        <button data-view="upload"><span class="icon">☁</span><span>Upload &amp; Learn</span></button>
+        <button data-view="summaries"><span class="icon">✣</span><span>AI Summaries</span></button>
+        <button data-view="terms"><span class="icon">◉</span><span>Key Terms</span></button>
+        <button data-view="flashcards"><span class="icon">▣</span><span>Flashcards</span></button>
+        <button data-view="tutor"><span class="icon">♧</span><span>AI Tutor</span></button>
+        <button data-view="quiz"><span class="icon">▦</span><span>Quiz Generation</span></button>
+        <button data-view="analytics"><span class="icon">▥</span><span>Learning Analytics</span></button>
+        <button data-view="settings"><span class="icon">⚙</span><span>Settings</span></button>
+      </nav>
+      <div class="sidebar-promo"><span>🎓</span><span><strong>Study Smarter,</strong><br>Achieve More!</span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="search"><span>⌕</span><span>Search your notes...</span></div>
+        <div class="top-actions"><div id="ai-badge" class="ai-badge" aria-live="polite"><span class="ai-dot"></span><span id="ai-label">Checking free AI…</span></div><button id="theme" class="theme-switch" aria-label="Toggle theme">☀ ◉ ☾</button><div class="avatar" title="{{ user_email }}">{{ user_email[:1]|upper }}</div><form class="logout-form" method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token_value }}"><button class="logout-button" type="submit">Sign out</button></form></div>
+      </header>
+      <div class="content">
+        <section class="hero" id="dashboard">
+          <div class="hero-copy"><h1>Your Learning, <span>Organized.</span></h1><p>Make your studying smarter with AI.</p><button id="upload-btn" class="primary">☁ &nbsp; Upload Notes →</button></div>
+          <div class="hero-art" aria-hidden="true"><div class="halo"></div><div class="robot"><div class="robot-face"></div><div class="robot-arm"></div></div><div class="robot-book"></div></div>
+        </section>
+        <section class="stats">
+          <article class="stat"><div class="stat-icon">▰</div><div><small>Documents</small><strong id="doc-count">0</strong></div></article>
+          <article class="stat"><div class="stat-icon">✦</div><div><small>AI Summaries</small><strong id="summary-count">0</strong></div></article>
+          <article class="stat"><div class="stat-icon">▰</div><div><small>Flashcards</small><strong id="card-count">0</strong></div></article>
+          <article class="stat"><div class="stat-icon">▥</div><div><small>Study Progress</small><strong id="progress">0%</strong><div class="card-progress"><span id="progress-bar"></span></div></div></article>
+        </section>
+        <section class="quick-grid">
+          <article class="panel"><h2 class="panel-title">⚡ Quick Actions</h2><div class="actions"><button class="action" data-open="upload"><b>☁</b>Upload<br>Notes</button><button class="action" data-open="library"><b>▰</b>View<br>Library</button><button class="action" data-open="tutor"><b>♧</b>Start<br>AI Tutor</button><button class="action" data-open="quiz"><b>▦</b>Generate<br>Quiz</button></div></article>
+          <article class="panel"><h2 class="panel-title">◷ Recent Activity</h2><div id="activity" class="activity"><div class="activity-empty">Your study activity will appear here.</div></div></article>
+          <article class="panel progress"><h2 class="panel-title">▥ Your Learning Progress</h2><div class="progress-row"><div class="ring"><strong id="ring-progress">0%</strong></div><div id="week" class="week" aria-label="Weekly learning activity"></div></div></article>
+        </section>
+        <section id="workspace" class="workspace">
+          <article class="panel" id="study-input-panel"><h2 id="workspace-title" class="panel-title">Upload &amp; Learn</h2><p class="muted">Create a summary, key terms, and flashcards from your notes.</p><input id="study-title" class="title-field" maxlength="80" placeholder="Name this study set (optional)"><input id="file" class="file" type="file" accept=".txt,text/plain"><textarea id="notes" class="field" placeholder="Paste lecture notes here..."></textarea><div class="privacy-note">Free AI, no API key. Notes and prompts are sent to Pollinations, an external AI service. Avoid passwords, personal details, or confidential notes.</div><div class="controls"><button id="generate" class="primary">Generate study materials</button><span id="status" class="status" role="status" aria-live="polite"></span></div></article>
+          <article class="panel" id="tutor-panel"><h2 class="panel-title">AI Tutor</h2><div id="chat-log" class="chat-log"><div class="chat-line ai">Ask me a question about your study notes.</div></div><div class="chat-input"><input id="chat-message" placeholder="Ask a question..."><button id="chat-send" class="primary">Send</button></div></article>
+        </section>
+        <section id="results" class="results">
+          <article class="panel result" id="summaries"><h2 class="panel-title">AI Summary</h2><div id="summary-output" class="result-content">Nothing generated yet.</div></article>
+          <article class="panel result" id="terms"><h2 class="panel-title">Key Terms</h2><div id="terms-output" class="result-content">Nothing generated yet.</div></article>
+          <article class="panel result full" id="flashcards"><h2 class="panel-title">Flashcards</h2><div id="cards-output" class="result-content">Nothing generated yet.</div></article>
+          <article class="panel result full" id="prompt-techniques"><h2 class="panel-title">Prompt Technique Comparison</h2><div id="prompt-output" class="result-content">Generated with your study set.</div></article>
+        </section>
+        <section id="quiz-section" class="panel feature-section">
+          <h2 class="panel-title">Quiz Generation</h2>
+          <p class="muted">Generate a 10-question multiple-choice quiz from the notes in Upload &amp; Learn.</p>
+          <div class="controls"><button id="generate-quiz" class="primary">Generate quiz</button><span id="quiz-status" class="status" role="status" aria-live="polite"></span></div>
+          <form id="quiz-form">
+            <div id="quiz-questions"></div>
+            <div class="controls"><button id="check-quiz" class="primary" type="submit" hidden>Check answers</button><span id="quiz-score" class="status"></span></div>
+          </form>
+        </section>
+        <section id="analytics-section" class="panel feature-section">
+          <h2 class="panel-title">Learning Analytics</h2>
+          <p class="muted">Your activity and quiz scores, saved to your account.</p>
+          <div class="analytics-grid">
+            <article class="analytics-stat"><span>Study sets created</span><strong id="analytics-documents">0</strong></article>
+            <article class="analytics-stat"><span>Flashcards mastered</span><strong id="analytics-mastered">0 / 0</strong></article>
+            <article class="analytics-stat"><span>Quizzes completed</span><strong id="analytics-attempts">0</strong></article>
+            <article class="analytics-stat"><span>Average quiz score</span><strong id="analytics-average">—</strong></article>
+          </div>
+          <h3 class="panel-title">Recent quiz results</h3>
+          <div id="quiz-history" class="quiz-history"><p class="activity-empty">Complete a quiz to see your results here.</p></div>
+        </section>
+        <section id="library-section" class="panel feature-section">
+          <h2 class="panel-title">My Library</h2>
+          <p class="muted">Your account's study sets are available across your devices. Open, copy, or delete a set below.</p>
+          <p id="library-status" class="status" role="status" aria-live="polite"></p>
+          <div id="library-items" class="library-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    const workspace = $('workspace');
+    const results = $('results');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+    let busy = false;
+    let activeQuiz = [];
+    let activeQuizStudyId = null;
+    let activeStudyId = null;
+    let activeStudyNotes = '';
+    let saved = emptySaved();
+
+    function emptySaved() {
+      return {documents:0,summaries:0,cards:0,mastered:0,quizAttempts:0,quizCorrect:0,quizQuestions:0,quizHistory:[],library:[],activity:[],days:{}};
+    }
+
+    function normalizeSaved(value) {
+      const library = Array.isArray(value.library)
+        ? value.library.filter(item => item && typeof item.id === 'string' && typeof item.title === 'string' &&
+            typeof item.notes === 'string' && typeof item.summary === 'string' &&
+            Array.isArray(item.key_terms) && Array.isArray(item.flashcards))
+            .map(item => ({
+              ...item,
+              mastered: Array.isArray(item.mastered)
+                ? [...new Set(item.mastered.filter(index => Number.isInteger(index) && index >= 0 && index < item.flashcards.length))]
+                : [],
+            }))
+        : [];
+      return {
+        ...emptySaved(),
+        ...value,
+        quizHistory: Array.isArray(value.quizHistory)
+          ? value.quizHistory.filter(item => item && Number.isFinite(item.score) &&
+              Number.isFinite(item.total) && item.total > 0 && typeof item.date === 'string')
+          : [],
+        library,
+        activity: Array.isArray(value.activity)
+          ? value.activity.filter(item => item && typeof item.label === 'string').slice(0,5)
+          : [],
+        days: value.days && typeof value.days === 'object' && !Array.isArray(value.days) ? value.days : {},
+      };
+    }
+
+    function apiFetch(url, options={}) {
+      const headers = new Headers(options.headers || {});
+      if (options.method && options.method.toUpperCase() !== 'GET') headers.set('X-CSRFToken',csrfToken);
+      return fetch(url,{...options,headers,credentials:'same-origin'});
+    }
+
+    async function persist() {
+      saved.documents = saved.library.length;
+      saved.summaries = saved.library.length;
+      saved.cards = saved.library.reduce((total,item) => total + item.flashcards.length,0);
+      saved.mastered = saved.library.reduce((total,item) => total + (item.mastered || []).length,0);
+      saved.quizAttempts = saved.quizHistory.length;
+      saved.quizCorrect = saved.quizHistory.reduce((total,item) => total + item.score,0);
+      saved.quizQuestions = saved.quizHistory.reduce((total,item) => total + item.total,0);
+      let response;
+      try {
+        response = await apiFetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(saved)});
+      } catch (error) {
+        const saveError = new Error('Could not reach the server to save your study data. Please try again.');
+        saveError.name = 'DataSaveError';
+        throw saveError;
+      }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const saveError = new Error(result.error || 'Could not save your study data. Please try again.');
+        saveError.name = 'DataSaveError';
+        throw saveError;
+      }
+      renderDashboard();
+      renderLibrary();
+    }
+
+    async function loadAccountData() {
+      const response = await apiFetch('/api/data');
+      if (response.status === 401) {
+        window.location.assign('/');
+        return false;
+      }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Could not load your account data.');
+      if (result.data) {
+        saved = normalizeSaved(result.data);
+      } else {
+        const legacyRaw = localStorage.getItem('studysync-data');
+        if (legacyRaw) {
+          let legacy;
+          try {
+            legacy = JSON.parse(legacyRaw);
+          } catch (error) {
+            console.error('Could not read the previous browser-saved study data.',error);
+          }
+          if (legacy && ((Array.isArray(legacy.library) && legacy.library.length) ||
+              (Array.isArray(legacy.quizHistory) && legacy.quizHistory.length)) &&
+              window.confirm('This browser has study data saved without an account. Import it into this signed-in account? Only import if this is your own prior data.')) {
+            saved = normalizeSaved(legacy);
+            await persist();
+            localStorage.removeItem('studysync-data');
+          } else {
+            await persist();
+          }
+        } else {
+          await persist();
+        }
+      }
+      renderDashboard();
+      return true;
+    }
+
+    function setAIState(state, message) {
+      $('ai-badge').className = `ai-badge ${state}`;
+      $('ai-label').textContent = message;
+    }
+
+    function openWorkspace(name='upload') {
+      if (name === 'library') {
+        workspace.classList.remove('open');
+        $('quiz-section').classList.remove('open');
+        $('analytics-section').classList.remove('open');
+        $('library-section').classList.add('open');
+        renderLibrary();
+        $('library-section').scrollIntoView({behavior:'smooth',block:'start'});
+        return;
+      }
+      $('library-section').classList.remove('open');
+      workspace.classList.add('open');
+      $('analytics-section').classList.remove('open');
+      $('quiz-section').classList.toggle('open',name === 'quiz');
+      const titles = {tutor:'AI Tutor',quiz:'Quiz Generation',library:'My Library',settings:'Settings',upload:'Upload & Learn'};
+      $('workspace-title').textContent = titles[name] || 'Upload & Learn';
+      if (name === 'quiz') $('quiz-section').scrollIntoView({behavior:'smooth',block:'start'});
+      else workspace.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+
+    document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openWorkspace(button.dataset.open)));
+    $('upload-btn').addEventListener('click', () => openWorkspace('upload'));
+    document.querySelectorAll('.nav button').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.nav button').forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      const view = button.dataset.view;
+      if (view === 'analytics') {
+        workspace.classList.remove('open');
+        $('quiz-section').classList.remove('open');
+        $('library-section').classList.remove('open');
+        $('analytics-section').classList.add('open');
+        $('analytics-section').scrollIntoView({behavior:'smooth',block:'start'});
+      } else if (['upload','tutor','library','quiz','settings'].includes(view)) openWorkspace(view);
+      if (view === 'summaries') $('summaries').scrollIntoView({behavior:'smooth'});
+      if (view === 'terms') $('terms').scrollIntoView({behavior:'smooth'});
+      if (view === 'flashcards') $('flashcards').scrollIntoView({behavior:'smooth'});
+      if (view === 'dashboard') window.scrollTo({top:0,behavior:'smooth'});
+    }));
+
+    if (localStorage.getItem('studysync-theme') === 'light') document.documentElement.classList.add('light');
+    $('theme').addEventListener('click', () => {
+      document.documentElement.classList.toggle('light');
+      localStorage.setItem('studysync-theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    function renderDashboard() {
+      const cardCount = saved.library.reduce((total,item) => total + item.flashcards.length,0);
+      const masteredCount = saved.library.reduce((total,item) => total + (item.mastered || []).length,0);
+      $('doc-count').textContent = String(saved.library.length);
+      $('summary-count').textContent = String(saved.library.length);
+      $('card-count').textContent = String(cardCount);
+      const progress = cardCount ? Math.round(masteredCount / cardCount * 100) : 0;
+      $('progress').textContent = `${progress}%`;
+      $('ring-progress').textContent = `${progress}%`;
+      $('progress-bar').style.width = `${progress}%`;
+      const activity = $('activity');
+      activity.replaceChildren();
+      if (!saved.activity.length) {
+        activity.append(node('div','Your study activity will appear here.','activity-empty'));
+      } else {
+        saved.activity.forEach(item => {
+          const row = node('div','','');
+          row.append(node('span',item.icon,'dot'),node('span',item.label),node('time',item.time));
+          activity.append(row);
+        });
+      }
+      const week = $('week');
+      week.replaceChildren();
+      for (let offset=6; offset>=0; offset--) {
+        const day = new Date();
+        day.setDate(day.getDate()-offset);
+        const key = day.toISOString().slice(0,10);
+        const bar = document.createElement('i');
+        bar.title = `${day.toLocaleDateString(undefined,{weekday:'short'})}: ${saved.days[key] || 0} study sessions`;
+        bar.style.setProperty('--h', `${Math.max(4,Math.min(62,(saved.days[key] || 0)*20))}px`);
+        bar.style.opacity = saved.days[key] ? '1' : '.25';
+        week.append(bar);
+      }
+      renderAnalytics();
+    }
+
+    function renderAnalytics() {
+      const cardCount = saved.library.reduce((total,item) => total + item.flashcards.length,0);
+      const masteredCount = saved.library.reduce((total,item) => total + (item.mastered || []).length,0);
+      const quizCorrect = saved.quizHistory.reduce((total,item) => total + item.score,0);
+      const quizQuestions = saved.quizHistory.reduce((total,item) => total + item.total,0);
+      $('analytics-documents').textContent = String(saved.library.length);
+      $('analytics-mastered').textContent = `${masteredCount} / ${cardCount}`;
+      $('analytics-attempts').textContent = String(saved.quizHistory.length);
+      $('analytics-average').textContent = quizQuestions
+        ? `${Math.round(quizCorrect / quizQuestions * 100)}%`
+        : '—';
+      const history = $('quiz-history');
+      history.replaceChildren();
+      if (!saved.quizHistory.length) {
+        history.append(node('p','Complete a quiz to see your results here.','activity-empty'));
+        return;
+      }
+      saved.quizHistory.slice(0,10).forEach(result => {
+        const row = node('div','','quiz-history-row');
+        row.append(node('span',result.date),node('strong',`${result.score} / ${result.total} (${Math.round(result.score / result.total * 100)}%)`));
+        history.append(row);
+      });
+    }
+
+    $('file').addEventListener('change', async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.txt')) {
+        $('status').textContent = 'Please choose a .txt file.';
+        $('status').className = 'status error';
+        event.target.value = '';
+        return;
+      }
+      activeStudyId = null;
+      activeStudyNotes = '';
+      $('notes').value = await file.text();
+      if (!$('study-title').value.trim()) $('study-title').value = file.name.replace(/\.[^.]+$/, '');
+      $('status').textContent = `${file.name} loaded`;
+      $('status').className = 'status success';
+    });
+    $('notes').addEventListener('input',() => {
+      if (activeStudyId && $('notes').value.trim() !== activeStudyNotes) {
+        activeStudyId = null;
+        activeStudyNotes = '';
+      }
+    });
+
+    function node(tag, text, cls) {
+      const el = document.createElement(tag);
+      el.textContent = text ?? '';
+      if (cls) el.className = cls;
+      return el;
+    }
+
+    function studyText(item) {
+      const terms = item.key_terms.map(term => `- ${term.term}: ${term.definition}`).join('\n');
+      const cards = item.flashcards.map((card,index) => `${index + 1}. ${card.question}\n   ${card.answer}`).join('\n');
+      return [
+        item.title,
+        'SOURCE NOTES',
+        item.notes,
+        'SUMMARY',
+        item.summary,
+        'KEY TERMS',
+        terms,
+        'FLASHCARDS',
+        cards,
+        'PROMPT COMPARISON',
+        Object.entries(item.prompt_comparison || {}).map(([key,value]) => `${key}: ${value}`).join('\n'),
+      ].join('\n\n');
+    }
+
+    async function copyText(text) {
+      const status = $('library-status');
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = 'Copied to clipboard.';
+        status.className = 'status success';
+      } catch {
+        status.textContent = 'Clipboard access failed. Check browser permissions and try again.';
+        status.className = 'status error';
+      }
+    }
+
+    function renderLibrary() {
+      const container = $('library-items');
+      container.replaceChildren();
+      if (!saved.library.length) {
+        container.append(node('p','No saved study sets yet. Generate study materials and they will appear here.','activity-empty'));
+        return;
+      }
+      saved.library.forEach(item => {
+        const card = node('article','','library-entry');
+        const header = node('div','','library-entry-header');
+        const title = node('h3',item.title);
+        const date = node('span',new Date(item.createdAt).toLocaleString(),'library-date');
+        header.append(title,date);
+        card.append(header,node('p',item.summary,'library-preview'));
+        const actions = node('div','','library-actions');
+        const open = node('button','Open set','small-button');
+        open.type = 'button';
+        open.addEventListener('click',() => openStudy(item.id));
+        const copyNotes = node('button','Copy notes','small-button');
+        copyNotes.type = 'button';
+        copyNotes.addEventListener('click',() => copyText(item.notes));
+        const copyAll = node('button','Copy all materials','small-button');
+        copyAll.type = 'button';
+        copyAll.addEventListener('click',() => copyText(studyText(item)));
+        const remove = node('button','Delete','small-button danger');
+        remove.type = 'button';
+        remove.addEventListener('click',() => deleteStudy(item.id));
+        actions.append(open,copyNotes,copyAll,remove);
+        card.append(actions);
+        container.append(card);
+      });
+    }
+
+    function openStudy(id) {
+      const item = saved.library.find(entry => entry.id === id);
+      if (!item) return;
+      activeStudyId = item.id;
+      activeStudyNotes = item.notes;
+      $('study-title').value = item.title;
+      $('notes').value = item.notes;
+      $('library-section').classList.remove('open');
+      $('analytics-section').classList.remove('open');
+      $('quiz-section').classList.remove('open');
+      workspace.classList.add('open');
+      renderMaterials(item);
+      results.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+
+    function rebuildActivityDays() {
+      const days = {};
+      const addDate = value => {
+        const timestamp = new Date(value);
+        if (Number.isNaN(timestamp.getTime())) return;
+        const day = timestamp.toISOString().slice(0,10);
+        days[day] = (days[day] || 0) + 1;
+      };
+      saved.library.forEach(item => addDate(item.createdAt));
+      saved.quizHistory.forEach(item => addDate(item.createdAt || item.date));
+      return days;
+    }
+
+    async function deleteStudy(id) {
+      const item = saved.library.find(entry => entry.id === id);
+      if (!item) return;
+      const previous = JSON.stringify(saved);
+      saved.library = saved.library.filter(entry => entry.id !== id);
+      saved.quizHistory = saved.quizHistory.filter(entry => entry.studyId !== id);
+      saved.activity = saved.activity.filter(entry => entry.studyId !== id);
+      saved.days = rebuildActivityDays();
+      try {
+        await persist();
+      } catch (error) {
+        saved = normalizeSaved(JSON.parse(previous));
+        renderDashboard();
+        renderLibrary();
+        $('library-status').textContent = error.message;
+        $('library-status').className = 'status error';
+        return;
+      }
+      if (activeStudyId === id) {
+        activeStudyId = null;
+        activeStudyNotes = '';
+        $('study-title').value = '';
+        $('notes').value = '';
+        results.classList.remove('open');
+        $('summary-output').textContent = 'Nothing generated yet.';
+        $('terms-output').textContent = 'Nothing generated yet.';
+        $('cards-output').textContent = 'Nothing generated yet.';
+        $('prompt-output').textContent = 'Nothing generated yet.';
+      }
+      if (activeQuizStudyId === id) {
+        activeQuizStudyId = null;
+        activeQuiz = [];
+        $('quiz-questions').replaceChildren();
+        $('quiz-score').textContent = '';
+        $('quiz-status').textContent = '';
+        $('check-quiz').hidden = true;
+      }
+      $('library-status').textContent = `"${item.title}" and its progress were deleted.`;
+      $('library-status').className = 'status success';
+    }
+
+    function renderMaterials(data) {
+      $('summary-output').replaceChildren(document.createTextNode(data.summary));
+      const terms = $('terms-output');
+      terms.replaceChildren();
+      data.key_terms.forEach(item => {
+        const line = node('div','','term');
+        line.append(node('strong',`${item.term}: `),document.createTextNode(item.definition));
+        terms.append(line);
+      });
+      const cards = $('cards-output');
+      cards.replaceChildren();
+      const currentStudy = saved.library.find(item => item.id === activeStudyId);
+      data.flashcards.forEach((item,index) => {
+        const detail = document.createElement('details');
+        detail.append(node('summary',`${index+1}. ${item.question}`),node('p',item.answer));
+        const isLearned = currentStudy?.mastered.includes(index) || false;
+        const learned = node('button',isLearned ? 'Learned ✓' : 'Mark as learned',`mark-learned${isLearned ? ' done' : ''}`);
+        learned.type = 'button';
+        learned.addEventListener('click',async () => {
+          if (learned.classList.contains('done') || !currentStudy) return;
+          currentStudy.mastered.push(index);
+          learned.classList.add('done');
+          learned.textContent = 'Learned ✓';
+          try {
+            await persist();
+          } catch (error) {
+            currentStudy.mastered = currentStudy.mastered.filter(cardIndex => cardIndex !== index);
+            learned.classList.remove('done');
+            learned.textContent = 'Mark as learned';
+            $('status').textContent = error.message;
+            $('status').className = 'status error';
+          }
+        });
+        detail.append(learned);
+        cards.append(detail);
+      });
+      const promptOutput = $('prompt-output');
+      promptOutput.replaceChildren();
+      const comparison = data.prompt_comparison || {};
+      [['zero_shot','Zero-shot'],['few_shot','Few-shot'],['chain_of_thought','Step-by-step prompting']].forEach(([key,label]) => {
+        const row = node('div','','term');
+        row.append(node('strong',`${label}: `),document.createTextNode(comparison[key] || 'Not included in this response.'));
+        promptOutput.append(row);
+      });
+      results.classList.add('open');
+    }
+
+    $('generate').addEventListener('click', async () => {
+      const notes = $('notes').value.trim();
+      const status = $('status');
+      if (!notes) {
+        status.textContent = 'Paste notes or load a .txt file first.';
+        status.className = 'status error';
+        $('notes').focus();
+        return;
+      }
+      if (notes.length > 12000) {
+        status.textContent = 'Please keep notes under 12,000 characters.';
+        status.className = 'status error';
+        return;
+      }
+      if (busy) return;
+      busy = true;
+      const button = $('generate');
+      button.disabled = true;
+      button.textContent = 'Generating…';
+      status.textContent = 'Generating with the free AI service…';
+      status.className = 'status';
+      setAIState('loading','Free AI is generating…');
+      try {
+        const response = await apiFetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes})});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'AI generation failed.');
+        if (!Array.isArray(data.flashcards) || data.flashcards.length !== 10 ||
+            !Array.isArray(data.key_terms) || typeof data.summary !== 'string') {
+          throw new Error('The AI returned incomplete study materials. Please try again.');
+        }
+        const now = new Date();
+        const day = now.toISOString().slice(0,10);
+        const title = $('study-title').value.trim() ||
+          notes.split(/\r?\n/).find(line => line.trim())?.trim().slice(0,80) ||
+          'Study set';
+        const study = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2,10)}`,
+          title,
+          notes,
+          summary: data.summary,
+          key_terms: data.key_terms,
+          flashcards: data.flashcards,
+          prompt_comparison: data.prompt_comparison || {},
+          createdAt: now.toISOString(),
+          mastered: [],
+        };
+        saved.library.unshift(study);
+        activeStudyId = study.id;
+        activeStudyNotes = notes;
+        renderMaterials(study);
+        saved.days[day] = (saved.days[day] || 0) + 1;
+        saved.activity.unshift({icon:'✦',label:'Study materials generated',time:'Just now',studyId:study.id});
+        saved.activity = saved.activity.slice(0,5);
+        await persist();
+        status.textContent = 'Your study set is ready.';
+        status.className = 'status success';
+        setAIState('','Free AI • no API key');
+        results.scrollIntoView({behavior:'smooth'});
+      } catch (error) {
+        status.textContent = error.message;
+        status.className = 'status error';
+        setAIState('error',error.name === 'DataSaveError' ? 'Account storage unavailable' : 'Free AI unavailable');
+      } finally {
+        busy = false;
+        button.disabled = false;
+        button.textContent = 'Generate study materials';
+      }
+    });
+
+    function renderQuiz(questions) {
+      activeQuiz = questions;
+      const container = $('quiz-questions');
+      container.replaceChildren();
+      $('quiz-score').textContent = '';
+      $('check-quiz').hidden = false;
+      $('check-quiz').disabled = false;
+      questions.forEach((question,index) => {
+        const card = node('article','','quiz-question');
+        card.append(node('h3',`${index + 1}. ${question.question}`));
+        question.options.forEach((option,optionIndex) => {
+          const label = node('label','','quiz-option');
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = `question-${index}`;
+          input.value = String(optionIndex);
+          input.required = true;
+          label.append(input,document.createTextNode(option));
+          card.append(label);
+        });
+        container.append(card);
+      });
+    }
+
+    $('generate-quiz').addEventListener('click',async () => {
+      const notes = $('notes').value.trim();
+      const status = $('quiz-status');
+      if (!notes) {
+        status.textContent = 'Add or upload notes in the Upload & Learn panel first.';
+        status.className = 'status error';
+        workspace.scrollIntoView({behavior:'smooth',block:'start'});
+        $('notes').focus();
+        return;
+      }
+      if (notes.length > 12000) {
+        status.textContent = 'Please keep notes under 12,000 characters.';
+        status.className = 'status error';
+        return;
+      }
+      if (busy) return;
+      const sourceStudyId = activeStudyId;
+      busy = true;
+      const button = $('generate-quiz');
+      button.disabled = true;
+      button.textContent = 'Generating quiz…';
+      status.textContent = 'Writing questions from your notes…';
+      status.className = 'status';
+      setAIState('loading','Free AI is generating…');
+      try {
+        const response = await apiFetch('/api/quiz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes})});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Quiz generation failed.');
+        if (!Array.isArray(data.questions) || data.questions.length !== 10) throw new Error('The AI did not return 10 quiz questions. Try again.');
+        renderQuiz(data.questions);
+        activeQuizStudyId = sourceStudyId;
+        status.textContent = 'Quiz ready. Answer every question, then check your score.';
+        status.className = 'status success';
+        setAIState('','Free AI • no API key');
+      } catch (error) {
+        status.textContent = error.message;
+        status.className = 'status error';
+        setAIState('error','Free AI unavailable');
+      } finally {
+        busy = false;
+        button.disabled = false;
+        button.textContent = 'Generate quiz';
+      }
+    });
+
+    $('quiz-form').addEventListener('submit',async event => {
+      event.preventDefault();
+      if (!activeQuiz.length) return;
+      const answers = activeQuiz.map((_,index) => $('quiz-form').querySelector(`input[name="question-${index}"]:checked`));
+      if (answers.some(answer => !answer)) {
+        $('quiz-status').textContent = 'Answer all 10 questions before checking your score.';
+        $('quiz-status').className = 'status error';
+        return;
+      }
+      let score = 0;
+      activeQuiz.forEach((question,index) => {
+        const card = $('quiz-questions').children[index];
+        const chosen = Number(answers[index].value);
+        const correct = chosen === question.answer;
+        if (correct) score += 1;
+        card.classList.add(correct ? 'correct' : 'incorrect');
+        card.querySelectorAll('input').forEach(input => { input.disabled = true; });
+        card.append(node('p',`${correct ? 'Correct.' : `Correct answer: ${question.options[question.answer]}.`} ${question.explanation}`,'quiz-feedback'));
+      });
+      $('check-quiz').hidden = true;
+      $('quiz-score').textContent = `You scored ${score} out of ${activeQuiz.length} (${Math.round(score / activeQuiz.length * 100)}%).`;
+      $('quiz-status').textContent = 'Quiz completed. Your result has been saved in Learning Analytics.';
+      $('quiz-status').className = 'status success';
+      const now = new Date();
+      const day = now.toISOString().slice(0,10);
+      const attempt = {score,total:activeQuiz.length,date:now.toLocaleString(),createdAt:now.toISOString()};
+      if (activeQuizStudyId) attempt.studyId = activeQuizStudyId;
+      saved.quizHistory.unshift(attempt);
+      saved.days[day] = (saved.days[day] || 0) + 1;
+      const activity = {icon:'▦',label:`Quiz completed: ${score}/${activeQuiz.length}`,time:'Just now'};
+      if (activeQuizStudyId) activity.studyId = activeQuizStudyId;
+      saved.activity.unshift(activity);
+      saved.activity = saved.activity.slice(0,5);
+      try {
+        await persist();
+      } catch (error) {
+        $('quiz-status').textContent = `Your score was calculated but could not be saved: ${error.message}`;
+        $('quiz-status').className = 'status error';
+      }
+    });
+
+    async function sendChat() {
+      const input = $('chat-message');
+      const message = input.value.trim();
+      if (!message || busy) return;
+      busy = true;
+      const log = $('chat-log');
+      log.append(node('div',message,'chat-line user'));
+      input.value = '';
+      const pending = node('div','Thinking…','chat-line ai');
+      log.append(pending);
+      log.scrollTop = log.scrollHeight;
+      $('chat-send').disabled = true;
+      try {
+        setAIState('loading','Free AI is replying…');
+        const response = await apiFetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,notes:$('notes').value.trim()})});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'AI chat failed.');
+        pending.textContent = data.reply;
+        setAIState('','Free AI • no API key');
+      } catch (error) {
+        pending.textContent = error.message;
+        setAIState('error','Free AI unavailable');
+      } finally {
+        busy = false;
+        $('chat-send').disabled = false;
+        log.scrollTop = log.scrollHeight;
+      }
+    }
+
+    $('chat-send').addEventListener('click',sendChat);
+    $('chat-message').addEventListener('keydown',event=>{if(event.key==='Enter')sendChat()});
+    async function initialize() {
+      try {
+        if (!await loadAccountData()) return;
+      } catch (error) {
+        $('status').textContent = error.message;
+        $('status').className = 'status error';
+        setAIState('error','Account data unavailable');
+        return;
+      }
+      fetch('/api/status').then(response=>response.json()).then(data=>{
+        setAIState(data.connected ? '' : 'error',data.connected ? 'Free AI • no API key' : 'Free AI service unavailable');
+      }).catch(()=>setAIState('error','Free AI status unavailable'));
+    }
+
+    initialize();
+  </script>
+</body>
+</html>

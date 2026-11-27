@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ 'Create account' if mode == 'signup' else 'Sign in' }} — ThinkSpaceAI</title>
+  <style>
+    :root { color-scheme:dark; --bg:#081329; --surface:#162442; --surface-2:#1d2e4c; --text:#edf5ff; --muted:#9db1cd; --line:#29405f; --blue:#2b9cff; --good:#50dda5; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh;margin:0;padding:24px;display:grid;place-items:center;background:radial-gradient(ellipse at 18% 0,#1d4274 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,Segoe UI,system-ui,sans-serif; }
+    .layout { width:min(940px,100%);display:grid;grid-template-columns:1.05fr .95fr;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 24px 70px #02081799; }
+    .intro { min-height:560px;padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(145deg,#13294a,#0d1b32); }
+    .brand { display:flex;align-items:center;gap:12px;font-size:21px;font-weight:800;letter-spacing:-.4px; }
+    .brand-icon { position:relative;width:32px;height:32px;display:inline-block; }
+    .brand-icon:before,.brand-icon:after { content:"";position:absolute;top:3px;width:13px;height:24px;border-radius:2px 2px 5px 5px;background:linear-gradient(150deg,#5fc6ff,#2b74d0);transform:skewY(7deg); }
+    .brand-icon:before { left:1px; }.brand-icon:after { right:1px;transform:skewY(-7deg); }
+    .brand-icon i { position:absolute;left:14px;top:3px;width:3px;height:24px;background:#a5dfff;z-index:2; }
+    .intro-copy h1 { max-width:410px;margin:0 0 16px;font-size:40px;line-height:1.12;letter-spacing:-1.6px; }
+    .intro-copy h1 span { color:#57b8ff; }
+    .intro-copy p { max-width:380px;color:var(--muted);font-size:16px; }
+    .intro-foot { color:#8da5c4;font-size:12px; }
+    .form-panel { padding:48px 42px;display:flex;flex-direction:column;justify-content:center; }
+    .form-panel h2 { margin:0 0 6px;font-size:27px;letter-spacing:-.7px; }
+    .subtitle { margin:0 0 24px;color:var(--muted); }
+    .flash { margin:0 0 14px;padding:10px 12px;border:1px solid #ff7b8b66;border-radius:8px;background:#ff7b8b12;color:#ff9daa;font-size:13px; }
+    form { display:grid;gap:14px; }
+    label { display:grid;gap:6px;color:#d7e5f7;font-size:13px;font-weight:650; }
+    input { width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#0d1930;color:var(--text);outline:none; }
+    input:focus { border-color:var(--blue);box-shadow:0 0 0 3px #2b9cff20; }
+    .submit { min-height:45px;margin-top:3px;border:0;border-radius:8px;background:linear-gradient(100deg,#39a8e5,#247fce);color:white;font-weight:800;cursor:pointer; }
+    .submit:hover { filter:brightness(1.08); }
+    .switch { margin:19px 0 0;text-align:center;color:var(--muted);font-size:13px; }
+    a { color:#72c3ff;text-decoration:none;font-weight:700; }
+    a:hover { text-decoration:underline; }
+    .privacy { margin-top:23px;padding:11px 12px;border:1px solid #e7ae4a55;border-radius:8px;background:#d9921710;color:#aabbd1;font-size:11px; }
+    @media (max-width:720px) { body { padding:14px; }.layout { max-width:460px;grid-template-columns:1fr; }.intro { min-height:0;padding:23px 24px 18px;gap:25px; }.intro-copy h1 { font-size:29px; }.intro-copy p { margin-bottom:0;font-size:14px; }.intro-foot { display:none; }.form-panel { padding:28px 24px 30px; } }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="intro">
+      <div class="brand"><span class="brand-icon"><i></i></span>ThinkSpaceAI</div>
+      <div class="intro-copy">
+        <h1>Make space for <span>better learning.</span></h1>
+        <p>Keep your notes, study sets, flashcards, and learning progress together in your own account.</p>
+      </div>
+      <div class="intro-foot">Your study library is private to your signed-in account.</div>
+    </section>
+    <section class="form-panel">
+      <h2>{{ 'Create your account' if mode == 'signup' else 'Welcome back' }}</h2>
+      <p class="subtitle">{{ 'Sign up with your email and a password to get started.' if mode == 'signup' else 'Sign in to continue to your study space.' }}</p>
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="flash" role="alert">{{ message }}</p>
+      {% endfor %}
+      <form method="post" action="{{ url_for('signup' if mode == 'signup' else 'login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Email address
+          <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com">
+        </label>
+        <label>Password
+          <input type="password" name="password" required minlength="{{ 10 if mode == 'signup' else 1 }}" maxlength="128" autocomplete="{{ 'new-password' if mode == 'signup' else 'current-password' }}" placeholder="{{ 'At least 10 characters' if mode == 'signup' else 'Your password' }}">
+        </label>
+        {% if mode == 'signup' %}
+        <label>Confirm password
+          <input type="password" name="confirm_password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="Enter your password again">
+        </label>
+        {% endif %}
+        <button class="submit" type="submit">{{ 'Create account' if mode == 'signup' else 'Sign in' }}</button>
+      </form>
+      <p class="switch">
+        {% if mode == 'signup' %}
+          Already have an account? <a href="{{ url_for('home') }}">Sign in</a>
+        {% else %}
+          New to ThinkSpaceAI? <a href="{{ url_for('home', mode='signup') }}">Create an account</a>
+        {% endif %}
+      </p>
+      <div class="privacy">Passwords are stored as secure hashes, never as plain text. Your saved study data is attached to your account. Notes and prompts are sent to Pollinations when you use AI features.</div>
+    </section>
+  </main>
+</body>
+</html>
