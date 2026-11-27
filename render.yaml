@@ -2,7 +2,6 @@ databases:
   - name: thinkspaceai-db
     plan: free
     region: oregon
-    diskSizeGB: 1
 
 services:
   - type: web
