@@ -144,7 +144,7 @@
     <main class="main">
       <header class="topbar">
         <div class="search"><span>⌕</span><span>Search your notes...</span></div>
-        <div class="top-actions"><div id="ai-badge" class="ai-badge" aria-live="polite"><span class="ai-dot"></span><span id="ai-label">Checking free AI…</span></div><button id="theme" class="theme-switch" aria-label="Toggle theme">☀ ◉ ☾</button><div class="avatar" title="{{ user_email }}">{{ user_email[:1]|upper }}</div><form class="logout-form" method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token_value }}"><button class="logout-button" type="submit">Sign out</button></form></div>
+        <div class="top-actions"><div id="ai-badge" class="ai-badge" aria-live="polite"><span class="ai-dot"></span><span id="ai-label">Checking Groq…</span></div><button id="theme" class="theme-switch" aria-label="Toggle theme">☀ ◉ ☾</button><div class="avatar" title="{{ user_email }}">{{ user_email[:1]|upper }}</div><form class="logout-form" method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token_value }}"><button class="logout-button" type="submit">Sign out</button></form></div>
       </header>
       <div class="content">
         <section class="hero" id="dashboard">
@@ -163,7 +163,7 @@
           <article class="panel progress"><h2 class="panel-title">▥ Your Learning Progress</h2><div class="progress-row"><div class="ring"><strong id="ring-progress">0%</strong></div><div id="week" class="week" aria-label="Weekly learning activity"></div></div></article>
         </section>
         <section id="workspace" class="workspace">
-          <article class="panel" id="study-input-panel"><h2 id="workspace-title" class="panel-title">Upload &amp; Learn</h2><p class="muted">Create a summary, key terms, and flashcards from your notes.</p><input id="study-title" class="title-field" maxlength="80" placeholder="Name this study set (optional)"><input id="file" class="file" type="file" accept=".txt,text/plain"><textarea id="notes" class="field" placeholder="Paste lecture notes here..."></textarea><div class="privacy-note">Free AI, no API key. Notes and prompts are sent to Pollinations, an external AI service. Avoid passwords, personal details, or confidential notes.</div><div class="controls"><button id="generate" class="primary">Generate study materials</button><span id="status" class="status" role="status" aria-live="polite"></span></div></article>
+          <article class="panel" id="study-input-panel"><h2 id="workspace-title" class="panel-title">Upload &amp; Learn</h2><p class="muted">Create a summary, key terms, and flashcards from your notes.</p><input id="study-title" class="title-field" maxlength="80" placeholder="Name this study set (optional)"><input id="file" class="file" type="file" accept=".txt,text/plain"><textarea id="notes" class="field" placeholder="Paste lecture notes here..."></textarea><div class="privacy-note">Groq runs the AI model. Notes and prompts are sent to Groq for processing. Free-tier usage is subject to Groq’s current limits; avoid confidential information.</div><div class="controls"><button id="generate" class="primary">Generate study materials</button><span id="status" class="status" role="status" aria-live="polite"></span></div></article>
           <article class="panel" id="tutor-panel"><h2 class="panel-title">AI Tutor</h2><div id="chat-log" class="chat-log"><div class="chat-line ai">Ask me a question about your study notes.</div></div><div class="chat-input"><input id="chat-message" placeholder="Ask a question..."><button id="chat-send" class="primary">Send</button></div></article>
         </section>
         <section id="results" class="results">
@@ -651,9 +651,9 @@
       const button = $('generate');
       button.disabled = true;
       button.textContent = 'Generating…';
-      status.textContent = 'Generating with the free AI service…';
+      status.textContent = 'Generating with Groq…';
       status.className = 'status';
-      setAIState('loading','Free AI is generating…');
+      setAIState('loading','Groq is generating…');
       try {
         const response = await apiFetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes})});
         const data = await response.json();
@@ -688,12 +688,12 @@
         await persist();
         status.textContent = 'Your study set is ready.';
         status.className = 'status success';
-        setAIState('','Free AI • no API key');
+        setAIState('','Groq ready');
         results.scrollIntoView({behavior:'smooth'});
       } catch (error) {
         status.textContent = error.message;
         status.className = 'status error';
-        setAIState('error',error.name === 'DataSaveError' ? 'Account storage unavailable' : 'Free AI unavailable');
+        setAIState('error',error.name === 'DataSaveError' ? 'Account storage unavailable' : 'Groq unavailable');
       } finally {
         busy = false;
         button.disabled = false;
@@ -748,7 +748,7 @@
       button.textContent = 'Generating quiz…';
       status.textContent = 'Writing questions from your notes…';
       status.className = 'status';
-      setAIState('loading','Free AI is generating…');
+      setAIState('loading','Groq is generating…');
       try {
         const response = await apiFetch('/api/quiz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes})});
         const data = await response.json();
@@ -758,11 +758,11 @@
         activeQuizStudyId = sourceStudyId;
         status.textContent = 'Quiz ready. Answer every question, then check your score.';
         status.className = 'status success';
-        setAIState('','Free AI • no API key');
+        setAIState('','Groq ready');
       } catch (error) {
         status.textContent = error.message;
         status.className = 'status error';
-        setAIState('error','Free AI unavailable');
+        setAIState('error','Groq unavailable');
       } finally {
         busy = false;
         button.disabled = false;
@@ -824,15 +824,15 @@
       log.scrollTop = log.scrollHeight;
       $('chat-send').disabled = true;
       try {
-        setAIState('loading','Free AI is replying…');
+        setAIState('loading','Groq is replying…');
         const response = await apiFetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,notes:$('notes').value.trim()})});
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'AI chat failed.');
         pending.textContent = data.reply;
-        setAIState('','Free AI • no API key');
+        setAIState('','Groq ready');
       } catch (error) {
         pending.textContent = error.message;
-        setAIState('error','Free AI unavailable');
+        setAIState('error','Groq unavailable');
       } finally {
         busy = false;
         $('chat-send').disabled = false;
@@ -852,8 +852,8 @@
         return;
       }
       fetch('/api/status').then(response=>response.json()).then(data=>{
-        setAIState(data.connected ? '' : 'error',data.connected ? 'Free AI • no API key' : 'Free AI service unavailable');
-      }).catch(()=>setAIState('error','Free AI status unavailable'));
+        setAIState(data.configured ? '' : 'error',data.configured ? 'Groq ready' : 'Groq API key required');
+      }).catch(()=>setAIState('error','Groq status unavailable'));
     }
 
     initialize();

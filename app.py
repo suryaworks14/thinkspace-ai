@@ -49,8 +49,13 @@ app.config.update(
 )
 csrf = CSRFProtect(app)
 login_manager = LoginManager(app)
-AI_URL = "https://text.pollinations.ai/openai"
-MODEL = "openai-fast"
+AI_URL = "https://api.groq.com/openai/v1/chat/completions"
+MODEL = "openai/gpt-oss-20b"
+AI_TIMEOUT = (5, 45)
+
+
+class AIConfigurationError(Exception):
+    pass
 
 
 class User(UserMixin):
@@ -259,13 +264,11 @@ def save_user_data():
 
 @app.get("/api/status")
 def status():
-    try:
-        response = requests.get(f"{AI_URL}/models", timeout=8)
-        response.raise_for_status()
-        models = [item["id"] for item in response.json().get("data", [])]
-        return jsonify({"connected": MODEL in models, "model": MODEL, "api_key_required": False})
-    except (requests.RequestException, ValueError, TypeError):
-        return jsonify({"connected": False, "model": MODEL, "api_key_required": False})
+    return jsonify({
+        "configured": bool(os.environ.get("GROQ_API_KEY", "").strip()),
+        "model": MODEL,
+        "api_key_required": True,
+    })
 
 
 @app.post("/api/generate")
@@ -308,10 +311,12 @@ def generate():
         if not isinstance(output.get("prompt_comparison"), dict):
             raise ValueError("The AI did not return the prompt comparison.")
         return jsonify(output)
+    except AIConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
     except requests.exceptions.ConnectionError:
-        return jsonify({"error": "Cannot reach the free AI service. Check your internet connection and try again."}), 503
+        return jsonify({"error": "Cannot reach Groq. Please try again."}), 503
     except requests.exceptions.Timeout:
-        return jsonify({"error": "The AI request took too long. Please try again."}), 504
+        return jsonify({"error": "The Groq request took too long. Please try again."}), 504
     except (requests.RequestException, ValueError, TypeError, KeyError) as error:
         return jsonify({"error": f"Could not generate study materials: {error}"}), 502
 
@@ -358,10 +363,12 @@ def generate_quiz():
             if not isinstance(question.get("explanation"), str):
                 raise ValueError("Each quiz question must include an explanation.")
         return jsonify({"questions": questions})
+    except AIConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
     except requests.exceptions.ConnectionError:
-        return jsonify({"error": "Cannot reach the free AI service. Check your internet connection and try again."}), 503
+        return jsonify({"error": "Cannot reach Groq. Please try again."}), 503
     except requests.exceptions.Timeout:
-        return jsonify({"error": "The quiz request took too long. Please try again."}), 504
+        return jsonify({"error": "The Groq quiz request took too long. Please try again."}), 504
     except (requests.RequestException, ValueError, TypeError, KeyError) as error:
         return jsonify({"error": f"Could not generate a quiz: {error}"}), 502
 
@@ -390,28 +397,44 @@ def chat():
     ]
     try:
         return jsonify({"reply": _complete(messages, max_tokens=350)})
+    except AIConfigurationError as error:
+        return jsonify({"error": str(error)}), 503
     except requests.exceptions.ConnectionError:
-        return jsonify({"error": "Cannot reach the free AI service. Check your internet connection and try again."}), 503
+        return jsonify({"error": "Cannot reach Groq. Please try again."}), 503
     except requests.exceptions.Timeout:
-        return jsonify({"error": "The AI request took too long. Please try again."}), 504
+        return jsonify({"error": "The Groq tutor request took too long. Please try again."}), 504
     except (requests.RequestException, ValueError, TypeError, KeyError) as error:
         return jsonify({"error": f"Could not get an AI response: {error}"}), 502
 
 
 def _complete(messages, max_tokens, json_mode=False):
+    api_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise AIConfigurationError("Groq is not configured. Add GROQ_API_KEY to the server environment.")
+
     payload = {
         "model": MODEL,
         "messages": messages,
-        "max_tokens": max_tokens,
-        "temperature": 0.2,
+        "max_completion_tokens": max_tokens,
+        "reasoning_effort": "low",
+        "reasoning_format": "hidden",
     }
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
-    response = requests.post(AI_URL, json=payload, timeout=90)
+    response = requests.post(
+        AI_URL,
+        headers={"Authorization": f"Bearer {api_key}"},
+        json=payload,
+        timeout=AI_TIMEOUT,
+    )
+    if response.status_code in (401, 403):
+        raise ValueError("Groq rejected the API key. Check GROQ_API_KEY in Render.")
+    if response.status_code == 429:
+        raise ValueError("Groq's rate limit was reached. Please try again later.")
     response.raise_for_status()
     content = response.json()["choices"][0]["message"]["content"]
     if not isinstance(content, str) or not content.strip():
-        raise ValueError("The AI service returned an empty response.")
+        raise ValueError("Groq returned an empty response.")
     return content.strip()
 
 
