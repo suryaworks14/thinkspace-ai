@@ -20,5 +20,3 @@ services:
         fromDatabase:
           name: thinkspaceai-db
           property: connectionString
-      - key: GROQ_API_KEY
-        sync: false
